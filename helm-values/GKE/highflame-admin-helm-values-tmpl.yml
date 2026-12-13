@@ -37,6 +37,14 @@ service:
   protocol: TCP
   port: 8040
 
+# GCE ingress cannot return a fixed 403. This Service does, and its
+# BackendConfig probes /healthz. highflame-admin#1276
+internalDeny:
+  enabled: true
+  gceBackendConfig: true
+  nodeSelector:
+    kube/nodegroup: "general"
+
 gceIngress:
   backendConfigs:
     enabled: true

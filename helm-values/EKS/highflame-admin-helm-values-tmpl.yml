@@ -98,10 +98,8 @@ ingress:
     alb.ingress.kubernetes.io/unhealthy-threshold-count: '2'
     alb.ingress.kubernetes.io/success-codes: '200'
     alb.ingress.kubernetes.io/group.order: '1'
-    # Longer than /v1/admin, so the controller orders this rule first.
-    # Needs a chart that honours path.serviceName (highflame-cloud generic chart).
-    # In-cluster callers use the Service and never hit this ALB.
-    # highflame-admin#1276
+    # AWS only. AKS and GKE have no ALB action; they send this path to
+    # the highflame-admin-deny Service instead. highflame-admin#1276
     alb.ingress.kubernetes.io/actions.deny-internal: '{"type":"fixed-response","fixedResponseConfig":{"contentType":"text/plain","statusCode":"403","messageBody":"Forbidden"}}'
     alb.ingress.kubernetes.io/load-balancer-attributes: "idle_timeout.timeout_seconds=300"
 
