@@ -35,13 +35,6 @@ service:
   protocol: TCP
   port: 8040
 
-# Application Gateway cannot return a fixed 403. This Service does.
-# The ingress health probe requests /healthz, and this Service returns 200 there.
-internalDeny:
-  enabled: true
-  nodeSelector:
-    kube/nodegroup: "general"
-
 image:
   repository: "ghcr.io/highflame-ai/highflame-admin"
   pullPolicy: Always
@@ -110,14 +103,6 @@ ingress:
   hosts:
     - host: studio.example.com
       paths:
-        - path: /v1/admin/internal
-          pathType: Prefix
-          serviceName: highflame-admin-deny
-          servicePort: 8080
-        - path: /v2/admin/internal
-          pathType: Prefix
-          serviceName: highflame-admin-deny
-          servicePort: 8080
         - path: /v1/admin
           pathType: Prefix
         - path: /v2/admin
