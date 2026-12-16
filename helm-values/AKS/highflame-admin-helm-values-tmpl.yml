@@ -114,6 +114,10 @@ ingress:
           pathType: Prefix
           serviceName: highflame-admin-deny
           servicePort: 8080
+        - path: /v2/admin/internal
+          pathType: Prefix
+          serviceName: highflame-admin-deny
+          servicePort: 8080
         - path: /v1/admin
           pathType: Prefix
         - path: /v2/admin

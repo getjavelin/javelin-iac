@@ -115,6 +115,10 @@ ingress:
           pathType: Prefix
           serviceName: deny-internal
           servicePort: use-annotation
+        - path: /v2/admin/internal
+          pathType: Prefix
+          serviceName: deny-internal
+          servicePort: use-annotation
         - path: /v1/admin
           pathType: Prefix
         - path: /v2/admin

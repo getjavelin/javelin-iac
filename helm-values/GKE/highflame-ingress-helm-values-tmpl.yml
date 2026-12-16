@@ -36,6 +36,10 @@ ingress:
           pathType: Prefix
           serviceName: "highflame-admin-deny"
           servicePort: 8080
+        - path: /v2/admin/internal
+          pathType: Prefix
+          serviceName: "highflame-admin-deny"
+          servicePort: 8080
         - path: /v1/admin
           pathType: Prefix
           serviceName: "highflame-admin"
@@ -97,6 +101,10 @@ ingress:
     - host: studio.example.com
       paths:
         - path: /v1/admin/internal
+          pathType: Prefix
+          serviceName: "highflame-admin-deny"
+          servicePort: 8080
+        - path: /v2/admin/internal
           pathType: Prefix
           serviceName: "highflame-admin-deny"
           servicePort: 8080
