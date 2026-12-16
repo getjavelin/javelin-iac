@@ -85,8 +85,6 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_SERVER_FORWARDED_HEADERS` | Which `X-Forwarded-*` headers AuthN trusts when it rebuilds the public request URL to check a DPoP proof's `htu` (RFC 9449). Behind a load balancer that ends TLS, AuthN sees itself as `http://`, so without trust every correct DPoP proof fails. `none` trusts nothing: right when TLS ends at AuthN. `proto` trusts only `X-Forwarded-Proto`: required behind an AWS ALB, which sets the scheme but never sets `X-Forwarded-Host`, so trusting the host there would let a client choose the host its proof is checked against. `proto_host` trusts both: only behind an edge that sets and overwrites both (a configured nginx, GCP load balancer, most CDNs). Empty means `none`. AuthN refuses an unknown value at startup. Older AuthN images ignore it. | nil | `none`, `proto` or `proto_host`
 `HIGHFLAME_AUTH_APP_REDIRECT_URIS` | Extra GitHub OAuth callback besides Studio's | nil | -
 `HIGHFLAME_AUTH_DOWNSTREAM_CIMD_SIGNED_ENABLED` | Signed CIMD client (authn: auth.downstream_cimd_signed_enabled): a new CIMD connect to an authorization server that accepts private_key_jwt with ES256 presents Studio's highflame-mcp-gateway-signed.json and signs its token requests with the gateway's client key. Other servers keep the public document. | `false` | `true` or `false`
-`HIGHFLAME_SCOPE_RULES` | What ZeroID's stricter scope issuance rules do (ADR 0053). `off` evaluates nothing. `shadow` writes one log line and one counter for each token request whose outcome the rules would change (a request that names no scope would get none, a requested scope must be listed by an admin-controlled ceiling, one unlisted scope refuses the whole request, and every scope refusal uses `invalid_scope`), and changes no token. `enforce` applies the same rules to every token request, and still records each change. AuthN refuses to start with any other value. `shadow` needs AuthN v1.19.0 or later (ZeroID v1.32.0); `enforce` needs AuthN v1.21.2 or later (ZeroID v1.34.0). Run `shadow` and read its counts before `enforce`. Set the mode per environment, not in the image. | `off` | `off`, `shadow`, `enforce`
-`HIGHFLAME_IDENTITY_KEY_REGISTRATION` | Whether an agent's or service's own key (an API key, a client secret or its own signed assertion) may register agents and manage the agents it registered, without `nhi:manage` (ADR 0053 D3). ZeroID records the caller as the new agent's parent and holds the agent within what the caller and its key hold; a child with an empty scope list gets no scopes. A token with `nhi:manage` keeps today's path either way. AuthN refuses to start with any other value. Needs AuthN v1.21.2 or later (ZeroID v1.34.0); AuthN v1.20.0 to v1.21.1 read it on an older ZeroID, and an older AuthN ignores it. Once a child with an empty scope list exists, do not roll AuthN back below v1.21.2: an older ZeroID reads that list as no limit. Set it per environment, not in the image. | `off` | `off`, `on`
 `HIGHFLAME_IDENTITY_TREE_MAX_DEPTH` | The most identities above any identity in a registration tree (ZeroID `identity_tree.max_depth`; an agent that a person or service registers is at depth 0). A registration past it is refused with `409`. `0` keeps ZeroID's default of 8. ZeroID refuses a value above 64 or below 0 at startup. Needs AuthN v1.20.0 or later. | `0` | `0` to `64`
 `HIGHFLAME_IDENTITY_TREE_MAX_CHILDREN` | The most children, not deactivated, that one identity may have (ZeroID `identity_tree.max_children`). A registration past it is refused with `409`. `0` keeps ZeroID's default of 1000. ZeroID refuses a negative value at startup. Needs AuthN v1.20.0 or later. | `0` | `0` or more
 
@@ -115,6 +113,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_SHIELD_HOOK_TIMEOUT` | How long Cerberus waits for one IDE hook's Shield evaluation, retries included. It stays under the Overwatch daemon's 10s budget so Cerberus, which knows the customer's fail posture, decides a slow Shield instead of the daemon timing out first. | `8s` | Go duration, for example `8s`
 `HIGHFLAME_FAIL_POSTURE_DEFAULT` | What Cerberus does when Shield cannot be checked and Admin has never answered a posture for the account. `open` allows the action; `closed` denies it. Any other value is rejected at startup. | `open` | `open` or `closed`
 `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint, including the scheme, that the OpenTelemetry SDK sends Cerberus traces to when tracing is on, normally the Highflame collector on port 4317. | `http://highflame-collector:4317` | -
+`EDGE_BUNDLE_PINNED_KEYS_FILE` | PEM file of pinned bundle keys Cerberus trusts in edge mode, when `CERBERUS_EDGE_PINNED_KEYS_FILE` is unset. | `/app/config/edge/pinned-keys.pem` | -
 
 ### highflame-collector
 
@@ -194,6 +193,28 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_PUBLIC_API_URL` | Highflame api url | nil | `Optional`: If `HIGHFLAME_DEPLOYMENT_MODEL=self_managed`
 `HIGHFLAME_PUBLIC_GATEWAY_URL` | Highflame gateway / firehog url | nil | `Optional`: If `HIGHFLAME_DEPLOYMENT_MODEL=self_managed`
 
+### highflame-edge-sync
+
+Variable Name | Variable Value | Default Value | Acceptable Value
+--------------|--------------|--------------|--------------
+`DB_USERNAME` | Postgres user for the database | nil | -
+`DB_PASSWORD` | Password for `DB_USERNAME`. It goes into the connection URL without URL-encoding, so characters such as `@ : / #` break it unless you percent-encode them yourself. | nil | -
+`DB_HOST` | Hostname of the Postgres server holding the database | nil | -
+`DB_PORT` | Postgres port for the database. | `5432` | -
+`EDGE_SYNC_DB_NAME` | Postgres database name | `highflame_edge_sync` | -
+`DB_SSL_MODE` | Postgres `sslmode` for the database connection. Use `require` (or `verify-ca` / `verify-full`) for managed databases that enforce TLS. | `disable` | `disable` or `require`
+`EDGE_SYNC_BUNDLE_SIGNING_KEY_FILE` | The signing bundle keys for split deployment communication | `/app/config/edge-bundle/signing-key.pem` | -
+`EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
+`EDGE_SYNC_BUNDLE_ENABLED` | Enable disable edge sync | `true` | `true` or `false`
+`EDGE_SYNC_OTLP_FORWARD_ENDPOINT` | Highflame collector endpoint | `highflame-collector:4317` | -
+`EDGE_SYNC_ADMIN_URL` | Highflame admin url | `http://highflame-admin:8040` | -
+`EDGE_SYNC_AUTHN_URL` | Highflame authn url | `http://highflame-authn:8051` | -
+`EDGE_SYNC_AUTHZ_URL` | Highflame authz url | `http://highflame-authz:8050` | -
+`HIGHFLAME_AUTH_JWKS_URL` | AuthN's JWKS endpoint, which Observatory uses to verify the JWT on every API request. If empty, auth runs in dev mode and accepts any bearer token, which is unsafe outside development. | `http://highflame-authn:8051/.well-known/jwks.json` | -
+`EDGE_SYNC_AUTHN_TOKEN_URL` | AuthN's token endpoint. | `http://highflame-authn:8051/oauth2/token` | -
+`EDGE_AGENT_PORT` | Highflame edge agent port | `8122` | -
+`EDGE_AGENT_DATA_DIR` |  Highflame edge agent data dir | `/var/lib/edge-sync-agent/data` | -
+
 ### highflame-firehog
 
 Variable Name | Variable Value | Default Value | Acceptable Value
@@ -215,6 +236,10 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `QUOTA_ENABLED` | Turns on per-tenant requests-per-minute and tokens-per-minute limits at the gateway. Counters are kept in Redis (`REDIS_HOST`, `REDIS_PORT` and optionally `REDIS_USER`, `REDIS_PASS`, `REDIS_TLS`). If Redis is unreachable at boot, limits are not enforced (fail-open); an unparseable value is ignored. | `true` | `true` or `false`
 `HIGHFLAME_INTERNAL_SERVICE_SECRET` | Shared secret Firehog sends on internal calls to Shield, Admin and AuthN; it also protects Firehog's `/version` endpoint. It must be the same value configured on every other Highflame service, or those internal calls are rejected. | nil | _Will be shared by a Highflame representative_
 `HIGHFLAME_INTERNAL_ACCOUNT_IDS` | Comma-separated Highflame account ids allowed to use the gateway-wide `highflame-platform` MCP server defined in Firehog's config (`allowed_accounts`, highflame-firehog#715). That server receives the caller's identity and the internal service secret, so on Highflame's hosted service it is limited to Highflame's own organization. Any other caller gets the same answer as for an unknown server. The account is taken only from the verified token or API key, never a header. Unset or empty allows nobody, which is right for customer deployments. | nil | Comma-separated account ids, or unset
+`EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
+`HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
+`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | nil | Only for split deployment, Default value is `http://highflame-edge-agent:8122/v1/local/bundle`
+`OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP/gRPC endpoint that receives the traces, normally the highflame-collector service. It is read directly by the OpenTelemetry SDK | `http://highflame-collector:4317` | -
 
 ### highflame-guard-*
 
@@ -333,7 +358,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_AUTH_JWT_ISSUER`| Expected `iss` claim on bearer JWTs sent to Shield. It must exactly match the issuer AuthN puts on tokens (AuthN's `HIGHFLAME_ISSUER`), or every JWT-authenticated request is rejected. If unset, Shield logs a warning, skips the issuer check and accepts any token signed by the configured JWKS. | nil | `https://<<auth_domain_name>>`
 `HIGHFLAME_AUTH_JWKS_URL` | AuthN's JWKS endpoint, which Shield uses to verify bearer JWT signatures (ES256 and RS256, with key rotation by `kid`). Shield exits at startup if the verifier can't be created. With no URL configured at all, bearer auth runs in dev mode and accepts any token, so it must be set in production. | `http://highflame-authn:8051/.well-known/jwks.json` | -
 `HIGHFLAME_RECEIPT_SIGNING_AUTHN_BASE_URL`| Base URL of AuthN, which vouches for (attests) Shield's signing key for signed decision receipts. Called with `HIGHFLAME_INTERNAL_SERVICE_SECRET`. Only used when `HIGHFLAME_RECEIPT_SIGNING_ENABLED=true`. | `http://highflame-authn:8051` | -
-`HIGHFLAME_RECEIPT_SIGNING_ENABLED`| Set to `true` to have Shield sign every guard decision with a short-lived Ed25519 key, producing tamper-evident receipts. Shield has the key attested by AuthN at boot and about hourly after that; each decision is signed locally, with no AuthN call per request. If attestation fails at startup, Shield exits rather than run without receipts, so AuthN and the internal secret must already work. Off (`false`) when unset. | nil | `true` or `false`
+`HIGHFLAME_RECEIPT_SIGNING_ENABLED`| Set to `true` to have Shield sign every guard decision with a short-lived Ed25519 key, producing tamper-evident receipts. Shield has the key attested by AuthN at boot and about hourly after that; each decision is signed locally, with no AuthN call per request. If attestation fails at startup, Shield exits rather than run without receipts, so AuthN and the internal secret must already work. Off (`false`) when unset. | `true` | `true` or `false`
 `HIGHFLAME_AUTHN_BASE_URL`| Base URL of AuthN for step-up approval. When a policy requires a human to approve an action, Shield starts a backchannel (CIBA) request at AuthN's `/oauth2/bc-authorize` using `HIGHFLAME_INTERNAL_SERVICE_SECRET`. With no URL configured, every step-up decision becomes a Deny with reason `step_up_unconfigured`. Setting it to an empty string does not clear the image default. | `http://highflame-authn:8051` | -
 `HIGHFLAME_ENABLE_POLICY_SLICING`| **Unused by Shield.** No Shield code reads it, and no Highflame config sets it. Setting it has no effect. | nil | `true` or `false`
 `OTEL_ENABLED` | Turns OpenTelemetry tracing on or off. When on, traces go to `OTEL_EXPORTER_OTLP_ENDPOINT`. The image sets it to `true` (the code default would be off). | `true` | `true` or `false`
@@ -341,6 +366,9 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `HIGHFLAME_INTERNAL_SERVICE_SECRET` | Shared secret for service-to-service calls; it must be identical in every Highflame service. Inbound, Shield accepts it in the `X-Internal-Secret` header from Firehog, MCP, Studio, Admin and Cerberus. Outbound, Shield sends it on AuthZ policy sync, AuthN receipt attestation and step-up, and Admin metering. A mismatch breaks policy sync and internal callers; if it is empty, metering is also off. | nil | _Will be shared by a Highflame representative_
 `HIGHFLAME_MODELS_SECRET` | Shared secret sent as `X-Models-Secret` on every call to the ML guard model services (the four `HIGHFLAME_GUARD_*_URL` settings). Kept separate from the internal secret because model deployments may be shared across clouds. It must match the guard services' `HIGHFLAME_MODELS_SECRET`; otherwise the ML detectors fail and their circuit breakers stop calling the models, so those signals go missing. | nil | _Will be shared by a Highflame representative_
 `HIGHFLAME_SHIELD_READINESS_PEER_URL` | Shield Service URL an unsynced pod asks, after its readiness grace, whether a synced peer is already serving. If one is, this pod stays NotReady so a rollout during an AuthZ outage cannot put non-enforcing pods beside enforcing ones. Must be `http://` or `https://` plus a host and optional port, with no path, query or credentials. `off` disables the probe. Outside Kubernetes the default name does not resolve to a peer, which keeps the old behaviour. | `http://highflame-shield:8070` | URL or `off`
+`EDGE_BUNDLE_PINNED_KEYS_FILE` | The pinned bundle keys for split deployment communication | `/app/config/edge/pinned-keys.pem` | -
+`HIGHFLAME_EDGE_SCOPE` | The edge scope for split deployment communication | `account` | -
+`HIGHFLAME_EDGE_BUNDLE_URL` | The edge bundle url for split deployment communication | nil | Only for Split deployment, value can be `http://highflame-edge-agent:8122/v1/local/bundle`
 
 ### highflame-studio
 
