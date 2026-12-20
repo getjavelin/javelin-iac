@@ -43,7 +43,7 @@ expect() {
      { [ "$want_rc" != nonzero ] && [ "$rc" -ne "$want_rc" ]; }; then
     fail "$what: exit $rc, wanted $want_rc"
     printf '%s\n' "$out" | sed 's/^/        /'
-  elif [ -n "$pattern" ] && ! printf '%s\n' "$out" | grep -qE "$pattern"; then
+  elif [ -n "$pattern" ] && ! grep -qE "$pattern" <<<"$out"; then
     fail "$what: output did not match /$pattern/"
     printf '%s\n' "$out" | sed 's/^/        /'
   else

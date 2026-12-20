@@ -81,7 +81,7 @@ echo "waiting for Admin to finish its first-boot migrations..."
 # rather than for a health endpoint is the honest check: a healthy Admin that has
 # not yet migrated would make the insert below fail confusingly.
 migrated() {
-  psql -tAc "SELECT to_regclass('public.account_members') IS NOT NULL" 2>/dev/null | grep -q '^t$'
+  grep -q '^t$' <<<"$(psql -tAc "SELECT to_regclass('public.account_members') IS NOT NULL" 2>/dev/null)"
 }
 for _ in $(seq 1 60); do
   migrated && break
