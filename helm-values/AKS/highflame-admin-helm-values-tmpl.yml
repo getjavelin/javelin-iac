@@ -30,6 +30,17 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   targetMemoryUtilizationPercentage: 80
 
+# Never take a serving pod down during a rollout (ADR 0044 release 6): Admin's
+# release 6 upgrade runs the role migration behind a 503 /healthz, so the old
+# pods must keep serving until a new one is ready. The chart leaves
+# maxUnavailable at the Kubernetes default, 25% rounded down, which is one pod
+# from 4 replicas up. A rollout needs room for one extra Admin pod.
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
 service:
   type: ClusterIP
   protocol: TCP
