@@ -519,7 +519,8 @@ services:
       #
       # It grants a global_roles row, NOT an account_members row; the
       # evaluator's membership is written when the seed provisions the org.
-      HIGHFLAME_BOOTSTRAP_SUPER_ADMIN: 0f5d0c7e-26bd-437e-93d2-6ea988f1292e
+      # config/admin/config.yaml substitutes it into both bootstrap keys.
+      HIGHFLAME_BOOTSTRAP_OPERATOR: 0f5d0c7e-26bd-437e-93d2-6ea988f1292e
     volumes:
       - ./config/admin/config.yaml:/app/config.yaml.template:ro
     depends_on:
