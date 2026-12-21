@@ -7,8 +7,6 @@ gceIngress:
   uniqueManagedCertificate:
     enabled: true
     certificateList:
-      - certName: control-cert
-        domain: control.example.com
       - certName: data-cert
         domain: api.example.com
       - certName: gateway-cert
@@ -24,13 +22,13 @@ gceIngress:
 ingress:
   enabled: true
   annotations:
-    networking.gke.io/managed-certificates: "control-cert, data-cert, gateway-cert, auth-cert, authz-cert, discovery-cert, studio-cert"
+    networking.gke.io/managed-certificates: "data-cert, gateway-cert, auth-cert, authz-cert, discovery-cert, studio-cert"
     kubernetes.io/ingress.global-static-ip-name: highflame-poc-ingress-ip
     networking.gke.io/v1beta1.FrontendConfig: highflame-ingress
     kubernetes.io/ingress.allow-http: "true"
     kubernetes.io/ingress.class: "gce"
-  hosts:
-    - host: control.example.com
+  hosts: 
+    - host: api.example.com
       paths:
         - path: /v1/admin
           pathType: Prefix
@@ -43,9 +41,7 @@ ingress:
         - path: /scim/v2
           pathType: Prefix
           serviceName: "highflame-admin"
-          servicePort: 8040   
-    - host: api.example.com
-      paths:
+          servicePort: 8040
         - path: /v1/cerberus
           pathType: Prefix
           serviceName: "highflame-cerberus"
@@ -62,10 +58,14 @@ ingress:
           pathType: Prefix
           serviceName: "highflame-ramparts-server"
           servicePort: 8080
-        - path: /v1/forge
+        - path: /v1/edge
           pathType: Prefix
-          serviceName: "highflame-forge"
-          servicePort: 8100
+          serviceName: "highflame-edge-sync-api"
+          servicePort: 8120
+        - path: /v1/traces
+          pathType: Exact
+          serviceName: "highflame-edge-sync-otlp"
+          servicePort: 4318
     - host: gateway.example.com
       paths:
         - path: /

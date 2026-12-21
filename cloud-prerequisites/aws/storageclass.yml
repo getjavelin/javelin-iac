@@ -5,13 +5,20 @@ metadata:
     storageclass.kubernetes.io/is-default-class: "false"
   name: highflame-storageclass
 parameters:
+  configurationType: multi-az-1
   fsType: ext4
   type: gp3
-  encrypted: "true"
+  encrypted: "false"
   # kmsKeyId: <kms_key_arn>
-  # tagSpecification_1: Environment=prod
-  # tagSpecification_3: Project=highflame
+  tagSpecification_1: Platform=highflame
+  # tagSpecification_2: Environment=prod
 provisioner: ebs.csi.aws.com
-reclaimPolicy: Delete
+reclaimPolicy: Retain
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
+allowedTopologies:
+  - matchLabelExpressions:
+    - key: topology.kubernetes.io/zone
+      values:
+        - us-east-1a
+        - us-east-1b

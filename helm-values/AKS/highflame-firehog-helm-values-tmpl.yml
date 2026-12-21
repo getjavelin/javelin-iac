@@ -56,6 +56,18 @@ secrets:
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
 
+volumes:
+  - name: edge-pinned-keys
+    secret:
+      secretName: highflame-edge-pinned-keys
+      optional: true
+
+volumeMounts:
+  - name: edge-pinned-keys
+    mountPath: /app/config/edge/pinned-keys.pem
+    readOnly: true
+    subPath: pinned-keys.pem
+
 ingress:
   enabled: true
   className: "azure-application-gateway"
