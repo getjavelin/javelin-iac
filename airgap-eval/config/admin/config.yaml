@@ -137,7 +137,7 @@ tenancy:
   # Enable tier management API (set to true for local dev/SaaS, false for enterprise)
   tier_management_enabled: true
 
-  # Bootstrap super-admins on startup. The value is the IdP SUBJECT — for
+  # Bootstrap platform operators on startup. The value is the IdP SUBJECT — for
   # Keycloak, the user's uuid, which this stack pins in the imported realm.
   #
   # Worth knowing what this does and does not do: it grants a row in
@@ -146,8 +146,16 @@ tenancy:
   # not let anyone log in. What it does is make the evaluator a platform
   # operator, which is what lets the seed job provision the organization with
   # the evaluator as its owner; provisioning writes that first membership.
+  #
+  # Two keys, one value. bootstrap_operators is the ADR 0044 name, which Admin
+  # reads from the release that ships ADR 0044 release 6 (admin#R1).
+  # bootstrap_super_admins is the former name: the only one the Admin image
+  # pinned in docker-compose.yaml reads, and an alias on newer images. Drop it
+  # once the pinned Admin image includes admin#R1.
+  bootstrap_operators:
+    - "${HIGHFLAME_BOOTSTRAP_OPERATOR}"
   bootstrap_super_admins:
-    - "${HIGHFLAME_BOOTSTRAP_SUPER_ADMIN}"
+    - "${HIGHFLAME_BOOTSTRAP_OPERATOR}"
 
 # LLM provider module
 llm_provider:

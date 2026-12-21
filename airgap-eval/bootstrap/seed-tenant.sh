@@ -26,7 +26,7 @@
 # In SaaS this never surfaces because creating a Clerk organization drives
 # provisioning. With a generic OIDC provider nothing does, so this job does.
 #
-# Admin's `bootstrap_super_admins` config does not close this by itself: it
+# Admin's `bootstrap_operators` config does not close this by itself: it
 # grants a row in `global_roles`, whereas the grant checks `account_members`.
 # What it does is make the evaluator a platform operator, and an operator may
 # provision an organization naming its owner (ADR 0044 D3). Provisioning then
@@ -81,7 +81,7 @@ echo "waiting for Admin to finish its first-boot migrations..."
 # rather than for a health endpoint is the honest check: a healthy Admin that has
 # not yet migrated would make the insert below fail confusingly.
 migrated() {
-  psql -tAc "SELECT to_regclass('public.account_members') IS NOT NULL" 2>/dev/null | grep -q '^t$'
+  grep -q '^t$' <<<"$(psql -tAc "SELECT to_regclass('public.account_members') IS NOT NULL" 2>/dev/null)"
 }
 for _ in $(seq 1 60); do
   migrated && break
@@ -193,7 +193,7 @@ fail('no id_token in the keycloak response') unless $token;
 # owner_user_id names the evaluator as the organization's owner, written by
 # provisioning in the same transaction as the org (ADR 0044 D3). Admin allows
 # an OIDC caller to provision only as a platform operator, which the evaluator
-# is through bootstrap_super_admins.
+# is through bootstrap_operators.
 #
 # Admin grants that bootstrap role in the background after it starts serving,
 # so a provision that races it gets 403 even though /health answered. Retry a
@@ -222,7 +222,7 @@ while (1) {
     sleep 5;
 }
 fail("provisioning still refused after 60 s: 403 " . substr($raw, 0, 300)
-     . "; is HIGHFLAME_BOOTSTRAP_SUPER_ADMIN the evaluator's subject? docker compose logs highflame-admin")
+     . "; is HIGHFLAME_BOOTSTRAP_OPERATOR the evaluator's subject? docker compose logs highflame-admin")
     if $awaiting_operator;
 fail("provisioning failed: $status " . substr($raw, 0, 300))
     unless $status == 200 || $status == 201;
