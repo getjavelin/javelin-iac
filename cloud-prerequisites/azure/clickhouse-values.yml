@@ -68,7 +68,7 @@ spec:
                   topologyKey: 'kubernetes.io/hostname'
           containers:
             - name: keeper
-              image: 'clickhouse/clickhouse-keeper:25.10.2'
+              image: 'clickhouse/clickhouse-keeper:26.11.23'
               command: ['/usr/bin/clickhouse-keeper', 'start']
               resources:
                 requests:
@@ -166,7 +166,7 @@ spec:
           serviceAccountName: clickhouse-sa
           containers:
             - name: clickhouse
-              image: clickhouse/clickhouse-server:25.10.2
+              image: clickhouse/clickhouse-server:26.11.23
               resources:
                 requests:
                   cpu: '4'
@@ -184,7 +184,7 @@ spec:
                 # - name: clickhouse-log
                 #   mountPath: /var/log/clickhouse-server
             - name: clickhouse-backup
-              image: altinity/clickhouse-backup:2.6.39
+              image: altinity/clickhouse-backup:2.8.5
               command:
                 - /bin/bash
                 - -c

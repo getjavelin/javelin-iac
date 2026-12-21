@@ -1,0 +1,86 @@
+fullnameOverride: "highflame-edge-agent"
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8122
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: 8122
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 3
+
+strategy:
+  type: Recreate
+
+nodeSelector:
+  kube/nodegroup: "general"
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+service:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8122
+    - name: otlp
+      port: 4319
+
+image:
+  repository: "ghcr.io/highflame-ai/highflame-edge-sync"
+  pullPolicy: IfNotPresent
+  tag: ${IMAGE_TAG}
+
+imagePullSecrets:
+  - name: highflame-registry-secret
+
+podSecurityContext:
+  fsGroup: 10000
+
+resources:
+  requests:
+    memory: 256Mi
+    cpu: 200m
+  limits:
+    memory: 512Mi
+    cpu: 500m
+
+persistentVolume:
+  enabled: true
+  accessModes:
+    - ReadWriteOnce
+  size: 20Gi
+  storageClassName: highflame-storageclass
+  mountPath: /var/lib/edge-sync-agent
+
+secrets:
+  enabled: true
+  secretData:
+    # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
+
+volumes:
+  - name: edge-pinned-keys
+    secret:
+      secretName: highflame-edge-pinned-keys
+      optional: false
+
+volumeMounts:
+  - name: edge-pinned-keys
+    mountPath: /app/config/edge/pinned-keys.pem
+    readOnly: true
+    subPath: pinned-keys.pem

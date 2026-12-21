@@ -1,0 +1,96 @@
+fullnameOverride: "highflame-edge-sync-api"
+
+livenessProbe:
+  httpGet:
+    path: /livez
+    port: 8120
+  initialDelaySeconds: 15
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 2
+
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: 8120
+  initialDelaySeconds: 15
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 2
+
+nodeSelector:
+  kube/nodegroup: "general"
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+service:
+  annotations:
+    cloud.google.com/backend-config: '{ "default" : "highflame-edge-sync-api-default" }'
+  type: NodePort
+  protocol: TCP
+  ports:
+    - name: api
+      port: 8120
+    - name: mgt
+      port: 8121
+
+gceIngress:
+  backendConfigs:
+    enabled: true
+    items:
+    - name: default
+      timeoutSec: 300
+      healthCheck:
+        checkIntervalSec: 15
+        timeoutSec: 5
+        healthyThreshold: 2
+        unhealthyThreshold: 2
+        type: HTTP
+        requestPath: "/healthz"
+        port: 8120
+      securityPolicy:
+        enabled: true
+        name: "highflame-cloud-security-policy"
+
+image:
+  repository: "ghcr.io/highflame-ai/highflame-edge-sync"
+  pullPolicy: IfNotPresent
+  tag: ${IMAGE_TAG}
+
+imagePullSecrets:
+  - name: highflame-registry-secret
+
+resources:
+  requests:
+    memory: 256Mi
+    cpu: 200m
+  limits:
+    memory: 512Mi
+    cpu: 500m
+
+podSecurityContext:
+  fsGroup: 10000
+
+secrets:
+  enabled: true
+  secretData:
+    # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
+
+volumes:
+  - name: edge-bundle-signing-key
+    secret:
+      secretName: highflame-edge-bundle-signing-key
+      optional: false
+
+volumeMounts:
+  - name: edge-bundle-signing-key
+    mountPath: /app/config/edge-bundle/signing-key.pem
+    readOnly: true
+    subPath: signing-key.pem

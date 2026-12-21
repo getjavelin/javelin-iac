@@ -215,6 +215,7 @@ Variable Name | Variable Value | Default Value | Acceptable Value
 `EDGE_SYNC_AUTHN_TOKEN_URL` | AuthN's token endpoint. | `http://highflame-authn:8051/oauth2/token` | -
 `EDGE_AGENT_PORT` | Highflame edge agent port | `8122` | -
 `EDGE_AGENT_DATA_DIR` |  Highflame edge agent data dir | `/var/lib/edge-sync-agent/data` | -
+`EDGE_SYNC_ADMIN_MANAGEMENT_SECRET` |  Highflame edge api token | nil | -
 
 ### highflame-firehog
 
