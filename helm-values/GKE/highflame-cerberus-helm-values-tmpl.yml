@@ -66,12 +66,32 @@ imagePullSecrets:
 resources:
   requests:
     memory: 512Mi
-    cpu: 200m
+    cpu: 500m
   limits:
     memory: 1024Mi
-    cpu: 500m
+    cpu: 1000m
 
 secrets:
   enabled: true
   secretData:
     # Please refer https://github.com/highflame-ai/highflame-iac/blob/main/docs/service-vars.md
+
+volumes:
+  - name: auth-keys
+    secret:
+      secretName: highflame-auth-keys
+      optional: false
+  - name: edge-pinned-keys
+    secret:
+      secretName: highflame-edge-pinned-keys
+      optional: true
+
+volumeMounts:
+  - name: auth-keys
+    mountPath: "/app/config/jwt/jwt-public.pem"
+    readOnly: true
+    subPath: jwt-public.pem
+  - name: edge-pinned-keys
+    mountPath: /app/config/edge/pinned-keys.pem
+    readOnly: true
+    subPath: pinned-keys.pem

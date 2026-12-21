@@ -46,10 +46,10 @@ imagePullSecrets:
 resources:
   requests:
     memory: 512Mi
-    cpu: 200m
+    cpu: 500m
   limits:
     memory: 1024Mi
-    cpu: 500m
+    cpu: 1000m
 
 secrets:
   enabled: true
@@ -60,21 +60,29 @@ volumes:
   - name: gcp-cred-volume
     secret:
       secretName: highflame-gcp-cred
-      optional: false
-  # - name: redis-cert-volume
-  #   secret:
-  #     secretName: highflame-redis-cert
-  #     optional: false
+      optional: true
+  - name: edge-pinned-keys
+    secret:
+      secretName: highflame-edge-pinned-keys
+      optional: true
+  - name: redis-cert-volume
+    secret:
+      secretName: highflame-redis-cert
+      optional: true
 
 volumeMounts:
   - name: gcp-cred-volume
     mountPath: "/app/config/gcp-credential.json"
     readOnly: true
     subPath: gcp-credential.json
-  # - name: redis-cert-volume
-  #   mountPath: "/app/certs/redis-ca.pem"
-  #   readOnly: true
-  #   subPath: redis-ca.pem
+  - name: edge-pinned-keys
+    mountPath: /app/config/edge/pinned-keys.pem
+    readOnly: true
+    subPath: pinned-keys.pem
+  - name: redis-cert-volume
+    mountPath: "/app/certs/redis-ca.pem"
+    readOnly: true
+    subPath: redis-ca.pem
 
 serviceAccount:
   create: true
