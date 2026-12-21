@@ -11,6 +11,34 @@ serviceAccount:
   annotations:
     eks.amazonaws.com/role-arn: ${HIGHFLAME_IAM_ROLE_ARN}
 
+luaScripts:
+  extract_message.lua: |
+    function extract_message(tag, timestamp, record)
+        local message = nil
+
+        -- Extract the application message from merged JSON
+        if type(record["log_processed"]) == "table" then
+            message = record["log_processed"]["message"]
+        end
+
+        -- Fallback for records without merged JSON
+        if message == nil then
+            message = record["log"]
+        end
+
+        if message == nil then
+            return -1, timestamp, record
+        end
+
+        -- Retain Kubernetes metadata for CloudWatch stream templating
+        local new_record = {
+            message = message,
+            kubernetes = record["kubernetes"]
+        }
+
+        return 1, timestamp, new_record
+    end
+
 ## Actual Helm chart Value file https://github.com/fluent/helm-charts/blob/main/charts/fluent-bit/values.yaml
 ## https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/classic-mode/configuration-file
 config:
@@ -50,6 +78,12 @@ config:
         K8S-Logging.Exclude On
 
     [FILTER]
+        Name                lua
+        Match               {{ .Values.projectName }}.*
+        script              /fluent-bit/scripts/extract_message.lua
+        call                extract_message
+
+    [FILTER]
         Name                grep
         Match               {{ .Values.projectName }}.*
         Exclude             log /.*/health*./
@@ -65,6 +99,8 @@ config:
         auto_create_group   On
         log_retention_days  {{ .Values.logRetention }}
         log_stream_name     {{ .Values.projectName }}
+        log_stream_template $kubernetes['labels']['app.kubernetes.io/name']
+        log_key             message
 
   ## https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/classic-mode/upstream-servers
   ## This configuration is deprecated, please use `extraFiles` instead.
