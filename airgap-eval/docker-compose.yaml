@@ -358,6 +358,8 @@ services:
       HIGHFLAME_RSA_PRIVATE_KEY_PATH: /app/keys/rsa-private.pem
       HIGHFLAME_RSA_PUBLIC_KEY_PATH: /app/keys/rsa-public.pem
       HIGHFLAME_RSA_KEY_ID: v1
+      # Bootstrap sets it when it creates the keys: true from AuthN 2.7.3 on.
+      HIGHFLAME_RETIRE_EC_KEY: ${HIGHFLAME_RETIRE_EC_KEY:-false}
       HIGHFLAME_SECRETS_BACKEND: file
       HIGHFLAME_SECRETS_FILE_PATH: /var/lib/highflame-authn/secrets
       # Asserts that the path above survives container replacement — which it

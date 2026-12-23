@@ -128,6 +128,26 @@ expect "re-run keeps secrets" 0 "keep +POSTGRES_PASSWORD" \
 [ "$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)" = "$secret" ] \
   && pass "POSTGRES_PASSWORD unchanged" || fail "POSTGRES_PASSWORD changed on re-run"
 
+echo "== a stack bootstrapped before HIGHFLAME_RETIRE_EC_KEY existed keeps trusting its EC key"
+cp .env .env.good
+sed -i.bak '/^HIGHFLAME_RETIRE_EC_KEY=/d' .env && rm -f .env.bak
+docker compose -f bootstrap.yaml run --rm bootstrap >/dev/null 2>&1
+grep -q 'HIGHFLAME_RETIRE_EC_KEY' .env && fail "re-run retired the EC key of an existing stack" \
+  || pass "re-run leaves the EC key alone"
+mv .env.good .env
+
+echo "== a new install retires the EC key only if its AuthN supports that"
+cp docker-compose.yaml compose.good
+for v in 1.21.2:false 2.7.2:false 2.7.3:true 2.10.0:true; do
+  sed -i.bak "s/highflame-authn:[0-9][0-9.]*/highflame-authn:${v%:*}/" docker-compose.yaml && rm -f docker-compose.yaml.bak
+  rm -rf new && mkdir new && cp -R bootstrap config bootstrap.yaml docker-compose.yaml .env.example new/
+  (cd new && cp .env.example .env && printf 'HIGHFLAME_HOST_IP=10.0.0.42\nHIGHFLAME_LLM_BASE_URL=http://llm.example.invalid/v1\n' >> .env &&
+    docker compose -f bootstrap.yaml run --rm bootstrap >/dev/null 2>&1) || true
+  grep -q "^HIGHFLAME_RETIRE_EC_KEY=${v#*:}\$" new/.env && pass "AuthN ${v%:*}: ${v#*:}" \
+    || fail "AuthN ${v%:*}: HIGHFLAME_RETIRE_EC_KEY is not ${v#*:}"
+done
+rm -rf new && mv compose.good docker-compose.yaml
+
 echo "== an emptied secret stops compose, even for a single service without its dependencies"
 # ClickHouse starts with a passwordless, any-address user when this is empty,
 # so --no-deps (which skips preflight) must still be refused.
