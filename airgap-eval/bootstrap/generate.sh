@@ -349,7 +349,14 @@ else
 
   # New keys, so there are no ES256 tokens to keep valid and AuthN never needs to
   # trust the EC key. Only here: a stack that keeps its keys may have live ones.
-  env_set HIGHFLAME_RETIRE_EC_KEY true
+  # Older images ignore the setting and sign agent tokens with the EC key, which
+  # a later upgrade would then refuse, so they don't get it.
+  authn=$(sed -n 's/.*highflame-authn:\([0-9][0-9.]*\).*/\1/p' docker-compose.yaml | head -1)
+  if [ -n "$authn" ] && [ "$(printf '%s\n' 2.7.3 "$authn" | sort -V | head -1)" = 2.7.3 ]; then
+    env_set HIGHFLAME_RETIRE_EC_KEY true
+  else
+    env_set HIGHFLAME_RETIRE_EC_KEY false
+  fi
 
   # 644, not 600. These are bind-mounted into containers that run as uid 10000,
   # while the files are owned by you (see the drop to your uid above) — so 600 makes
