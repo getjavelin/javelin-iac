@@ -340,7 +340,7 @@ if [ -f "$KEYS_DIR/rsa-private.pem" ] && [ -f "$KEYS_DIR/private.pem" ] && [ "$F
   echo "keeping existing AuthN keypairs in $KEYS_DIR"
 else
   echo "generating AuthN RS256 keypair in $KEYS_DIR"
-  openssl genrsa -out "$KEYS_DIR/rsa-private.pem" 2048 2>/dev/null
+  openssl genrsa -out "$KEYS_DIR/rsa-private.pem" 3072 2>/dev/null
   openssl rsa -in "$KEYS_DIR/rsa-private.pem" -pubout -out "$KEYS_DIR/rsa-public.pem" 2>/dev/null
 
   echo "generating AuthN ECDSA P-256 keypair in $KEYS_DIR"
