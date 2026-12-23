@@ -347,6 +347,10 @@ else
   openssl ecparam -name prime256v1 -genkey -noout -out "$KEYS_DIR/private.pem" 2>/dev/null
   openssl ec -in "$KEYS_DIR/private.pem" -pubout -out "$KEYS_DIR/public.pem" 2>/dev/null
 
+  # New keys, so there are no ES256 tokens to keep valid and AuthN never needs to
+  # trust the EC key. Only here: a stack that keeps its keys may have live ones.
+  env_set HIGHFLAME_RETIRE_EC_KEY true
+
   # 644, not 600. These are bind-mounted into containers that run as uid 10000,
   # while the files are owned by you (see the drop to your uid above) — so 600 makes
   # them unreadable inside the container and AuthN dies with "permission denied"

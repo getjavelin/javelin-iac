@@ -121,12 +121,22 @@ done
 
 secret=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)
 [ ${#secret} -eq 32 ] && pass "secrets generated" || fail "POSTGRES_PASSWORD not generated"
+grep -q '^HIGHFLAME_RETIRE_EC_KEY=true$' .env && pass "a new install retires the EC key" \
+  || fail "HIGHFLAME_RETIRE_EC_KEY not set on a new install"
 
 echo "== bootstrap again keeps what exists"
 expect "re-run keeps secrets" 0 "keep +POSTGRES_PASSWORD" \
   -- docker compose -f bootstrap.yaml run --rm bootstrap
 [ "$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)" = "$secret" ] \
   && pass "POSTGRES_PASSWORD unchanged" || fail "POSTGRES_PASSWORD changed on re-run"
+
+echo "== a stack bootstrapped before HIGHFLAME_RETIRE_EC_KEY existed keeps trusting its EC key"
+cp .env .env.good
+sed -i.bak '/^HIGHFLAME_RETIRE_EC_KEY=/d' .env && rm -f .env.bak
+docker compose -f bootstrap.yaml run --rm bootstrap >/dev/null 2>&1
+grep -q 'HIGHFLAME_RETIRE_EC_KEY' .env && fail "re-run retired the EC key of an existing stack" \
+  || pass "re-run leaves the EC key alone"
+mv .env.good .env
 
 echo "== an emptied secret stops compose, even for a single service without its dependencies"
 # ClickHouse starts with a passwordless, any-address user when this is empty,
